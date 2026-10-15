@@ -1,0 +1,8 @@
+{
+  "name": "stockey",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "clean": "node scripts/clean-next.mjs", "dev": "node scripts/clean-next.mjs && next dev", "build": "node scripts/clean-next.mjs && next build", "start": "next start", "lint": "eslint ." },
+  "dependencies": { "next": "15.4.6", "react": "19.1.0", "react-dom": "19.1.0", "zod": "3.24.1" },
+  "devDependencies": { "@types/node": "22.13.4", "@types/react": "19.0.8", "@types/react-dom": "19.0.3", "typescript": "5.7.3", "eslint": "9.19.0", "eslint-config-next": "15.4.6" }
+}
