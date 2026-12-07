@@ -1,0 +1,7 @@
+{"source":"Sample data for the public demo, not real holdings","as_of":"2026-12-07","positions":[
+{"ticker":"AAPL","shares":15,"avg_cost":185.5},
+{"ticker":"MSFT","shares":8,"avg_cost":410.0},
+{"ticker":"NVDA","shares":20,"avg_cost":95.0},
+{"ticker":"AMD","shares":12,"avg_cost":160.25},
+{"ticker":"PLTR","shares":40,"avg_cost":38.4},
+{"ticker":"TSLA","shares":5,"avg_cost":275.0}]}

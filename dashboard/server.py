@@ -17,6 +17,7 @@ import analysis
 import decision
 
 STATIC = os.path.join(jobs.HERE, "static")
+PUBLIC = os.environ.get("DASH_PUBLIC") == "1"   # public deploy: read-only, no jobs, no edits
 MAX_FILE = 8 * 1024 * 1024
 
 
@@ -123,6 +124,8 @@ class H(BaseHTTPRequestHandler):
         pass
 
     def _host_ok(self):                    # blocks DNS-rebinding: only localhost names
+        if PUBLIC:
+            return True
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
         return host in ("127.0.0.1", "localhost", "::1")
 
@@ -204,6 +207,8 @@ class H(BaseHTTPRequestHandler):
         self._send(404, '{"error":"not found"}')
 
     def do_POST(self):
+        if PUBLIC:
+            return self._send(403, '{"error":"read-only public demo"}')
         if not self._host_ok() or self.headers.get("X-Dash") != "1":
             return self._send(403, '{"error":"forbidden"}')
         path = urlparse(self.path).path
@@ -232,7 +237,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8765)
     a = ap.parse_args()
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
+    host = "0.0.0.0" if PUBLIC else "127.0.0.1"
+    srv = ThreadingHTTPServer((host, int(os.environ.get("PORT", a.port))), H)
     print("Dashboard on http://127.0.0.1:%d   (data: %s)" % (a.port, jobs.DATA))
     try:
         srv.serve_forever()

@@ -1,0 +1,6 @@
+temp/
+trader/
+day-trader-skill/
+.git/
+__pycache__/
+dashboard/logs/
