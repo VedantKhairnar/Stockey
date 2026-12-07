@@ -1,3 +1,32 @@
+> ## 🚀 Stockey now continues as **DayTrader**
+> The actively developed version lives on the **[`day-trader` branch →](https://github.com/VedantKhairnar/Stockey/tree/day-trader)** (also mirrored at [VedantKhairnar/DayTrader](https://github.com/VedantKhairnar/DayTrader)). Start there for the latest UI.
+>
+> **Live demo (sample data): https://daytrader-870078277303.us-central1.run.app**
+
+# DayTrader — the latest from this project
+
+A dashboard for stock holders and day traders: holdings with net P&L, a watchlist, algorithm suggestions, a market heatmap, and a per-stock decision panel with evidence, an if/then plan and news. Plain Python, no install, no API keys.
+
+<p align="center"><a href="https://github.com/VedantKhairnar/Stockey/tree/day-trader"><img src="https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/board.png" alt="DayTrader My Board" /></a></p>
+
+| Market overview | Per-stock decision panel |
+|---|---|
+| ![Market](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/market.png) | ![Decision panel](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/decision.png) |
+
+| Portfolio P&L | Legend |
+|---|---|
+| ![Holdings](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/holdings.png) | ![Legend](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/legend.png) |
+
+**[Read the full DayTrader README →](https://github.com/VedantKhairnar/Stockey/tree/day-trader#readme)**
+
+---
+
+## About the original Stockey
+
+Stockey is still a standalone project and does not depend on DayTrader or any cloud service. Its original README follows unchanged.
+
+---
+
 # Stockey
 
 <div align="center">
