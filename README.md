@@ -16,13 +16,20 @@ A dashboard for stock holders and day traders: what you own, what you are watchi
 - **Fetch all data** — one button, or pick which jobs to run (scans, news, entry checks, alerts, Time Machine). Each run is saved as a dated snapshot.
 - **Legend** — every flag and term explained in plain words.
 
-| Market overview | Decision panel |
-|---|---|
-| ![Market](docs/screenshots/market.png) | ![Decision panel](docs/screenshots/decision.png) |
+### Market overview
+![Market overview](docs/screenshots/market.png)
+![Sector heatmap](docs/screenshots/heatmap.png)
 
-| Portfolio P&L | Legend |
-|---|---|
-| ![Holdings](docs/screenshots/holdings.png) | ![Legend](docs/screenshots/legend.png) |
+### Watchlist and algorithm suggestions
+![Watchlist and suggestions](docs/screenshots/board-cards.png)
+
+### Per-stock decision panel
+![Decision panel](docs/screenshots/decision.png)
+![Evidence, history and news](docs/screenshots/decision-evidence.png)
+
+### Portfolio P&L and Legend
+![Holdings](docs/screenshots/holdings.png)
+![Legend](docs/screenshots/legend.png)
 
 ## How to read the flags
 
