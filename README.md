@@ -9,13 +9,17 @@ A dashboard for stock holders and day traders: holdings with net P&L, a watchlis
 
 <p align="center"><a href="https://github.com/VedantKhairnar/Stockey/tree/day-trader"><img src="https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/board.png" alt="DayTrader My Board" /></a></p>
 
-| Market overview | Per-stock decision panel |
-|---|---|
-| ![Market](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/market.png) | ![Decision panel](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/decision.png) |
+### Market overview
+![Market](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/market.png)
 
-| Portfolio P&L | Legend |
-|---|---|
-| ![Holdings](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/holdings.png) | ![Legend](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/legend.png) |
+### Watchlist and algorithm suggestions
+![Watchlist](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/board-cards.png)
+
+### Per-stock decision panel
+![Decision panel](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/decision.png)
+
+### Portfolio P&L
+![Holdings](https://raw.githubusercontent.com/VedantKhairnar/Stockey/day-trader/docs/screenshots/holdings.png)
 
 **[Read the full DayTrader README →](https://github.com/VedantKhairnar/Stockey/tree/day-trader#readme)**
 
