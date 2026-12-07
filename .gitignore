@@ -1,0 +1,14 @@
+# scratch files (the reference video lives here)
+temp/
+
+# generated and personal data: portfolio, watchlist, scans, cached prices
+trader/
+dashboard/logs/
+
+# third-party skills repo (cloned from github.com/jakeschincariol/day-trader-skill; has its own git history)
+day-trader-skill/
+
+# python / os
+__pycache__/
+*.pyc
+.DS_Store

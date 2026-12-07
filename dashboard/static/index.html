@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day Trader Console</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#14171f;--mute:#667085;--line:#e4e7ec;--acc:#2457d6;--up:#0f8a4b;--dn:#c8362b;--warn:#b7791f;--chip:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--panel:#171b22;--ink:#e8ebf0;--mute:#8b95a5;--line:#2a313c;--acc:#6b93ff;--up:#37c47a;--dn:#ff6b5e;--warn:#e0a94a;--chip:#222934}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+h1{font-size:16px;margin:0;font-weight:650}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--chip);font-size:12px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.open .dot{background:var(--up)}.closed .dot{background:var(--dn)}
+nav{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto}
+nav button{border:0;background:none;color:var(--mute);padding:10px 12px;cursor:pointer;font:inherit;border-bottom:2px solid transparent}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{padding:20px;max-width:1200px;margin:0 auto}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h3{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.big{font-size:26px;font-weight:650}
+.sub{color:var(--mute);font-size:12px}
+button.act{background:var(--acc);color:#fff;border:0;border-radius:7px;padding:6px 12px;cursor:pointer;font:inherit;font-weight:600}
+button.act:disabled{opacity:.5;cursor:default}
+button.ghost{background:var(--chip);color:var(--ink);border:0;border-radius:7px;padding:6px 10px;cursor:pointer;font:inherit}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:var(--chip)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.scroll{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+input[type=search]{padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;width:220px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;max-height:60vh;font-size:12px;margin:0}
+.badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:var(--chip);color:var(--mute)}
+.b-ok{background:rgba(15,138,75,.15);color:var(--up)}.b-failed{background:rgba(200,54,43,.15);color:var(--dn)}
+.b-running{background:rgba(36,87,214,.15);color:var(--acc)}.b-empty{background:rgba(183,121,31,.15);color:var(--warn)}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin:8px 0}
+details{margin:6px 0}summary{cursor:pointer;color:var(--mute)}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar>div{display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:600}
+
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.sc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;border-left:4px solid var(--line)}
+.sc.t-buy{border-left-color:var(--up)}.sc.t-sell{border-left-color:var(--dn)}.sc.t-warn,.sc.t-watch{border-left-color:var(--warn)}
+.sc .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sc .sy{font-size:16px;font-weight:700;color:var(--acc);text-decoration:none}
+.sc .px{font-variant-numeric:tabular-nums;font-weight:600}
+.sg{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:650;margin:6px 0}
+.sg.buy{background:rgba(15,138,75,.16);color:var(--up)}.sg.sell{background:rgba(200,54,43,.16);color:var(--dn)}
+.sg.warn,.sg.watch{background:rgba(183,121,31,.18);color:var(--warn)}.sg.hold{background:var(--chip);color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12px;margin:8px 0}
+.kv span{color:var(--mute);display:block;font-size:11px}
+.why{margin:6px 0 0;padding-left:16px;font-size:12px;color:var(--mute)}
+.mini{font-size:12px;padding:3px 8px}
+.sec{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sec h2{font-size:15px;margin:0}
+.tiles{display:flex;flex-wrap:wrap;gap:4px}
+.tile{width:92px;height:58px;border-radius:6px;padding:5px 6px;position:relative;overflow:hidden;cursor:pointer;color:var(--ink);text-decoration:none;display:block}
+.tile b{font-size:12px;display:block}.tile i{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}
+.tile svg{position:absolute;right:0;bottom:0;opacity:.7}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+
+#fx{position:relative;display:flex;gap:6px;align-items:center}
+#fpanel{position:absolute;right:0;top:calc(100% + 6px);width:340px;max-width:90vw;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#fpanel[hidden]{display:none}
+#fpanel label{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;cursor:pointer;font-size:13px}
+#fpanel label small{display:block;color:var(--mute);font-size:11px}
+#fpanel .grp{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 2px}
+.fres{margin-left:auto;font-size:11px;font-weight:650;padding:1px 7px;border-radius:99px;background:var(--chip);color:var(--mute)}
+.fres.ok{background:rgba(15,138,75,.16);color:var(--up)}.fres.failed{background:rgba(200,54,43,.16);color:var(--dn)}.fres.empty{background:rgba(183,121,31,.18);color:var(--warn)}.fres.run{background:rgba(36,87,214,.16);color:var(--acc)}
+
+.live{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:99px;background:var(--chip);font-size:12px;color:var(--mute)}
+.live.on{background:rgba(15,138,75,.14);color:var(--up)}
+.live .ld{width:8px;height:8px;border-radius:50%;background:var(--mute)}.live.on .ld{background:var(--up);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.live select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px;padding:1px 4px}
+
+.nx{margin-top:6px;font-size:12px;color:var(--ink);background:var(--chip);border-radius:6px;padding:5px 8px}
+.ev{display:grid;grid-template-columns:14px 190px 1fr;gap:6px 8px;align-items:start;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.ev i{width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--mute)}.ev i.bullish{background:var(--up)}.ev i.bearish{background:var(--dn)}
+.nw{padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.nw a{color:var(--ink);text-decoration:none}.nw a:hover{text-decoration:underline}
+.nw .m{font-size:11px;color:var(--mute)}.tn{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mute)}.tn.positive{background:var(--up)}.tn.negative{background:var(--dn)}
+
+.pf td,.pf th{padding:8px 10px}.pf tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+.pf .big2{font-size:22px;font-weight:700}
+.pfe input{width:96px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;text-align:right}
+</style>
+</head>
+<body>
+<header>
+  <h1>Day Trader Console</h1>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span class="pill" id="mkt"><span class="dot"></span><span id="mktText">…</span></span>
+    <span class="pill" id="clock">ET …</span>
+    <label class="pill" title="Applies to every graph">Range <select id="rng" style="background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px;padding:1px 4px"></select></label>
+    <span class="pill" id="upd">not loaded</span>
+    <label class="pill"><input type="checkbox" id="auto" checked> auto-refresh view</label>
+    <button class="ghost" id="reload">Reload</button>
+    <div id="fx"><button class="act" id="fall">Fetch all data</button><button class="ghost" id="fsel" aria-haspopup="true">Choose ▾</button><div id="fpanel" hidden></div></div>
+  </div>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D={files:{}}, J=[], tab='board', sortKey=null, sortDir=1, filter='';
+const TABS=[['board','My Board'],['market','Market'],['legend','Legend'],['overview','Overview'],['scanner','Scanner'],['watch','News & entries'],['holdings','Holdings'],['chart','Chart'],['history','History'],['trade','Trade plan'],['prices','Prices & alerts'],['jobs','Jobs'],['raw','Raw files']];
+
+// ---------- market clock (NYSE regular hours, weekdays; holidays are not modelled here)
+function et(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  const g=t=>p.find(x=>x.type===t).value;return{wd:g('weekday'),h:+g('hour')%24,m:+g('minute')}}
+function tickClock(){const t=et(),mins=t.h*60+t.m,wk=!['Sat','Sun'].includes(t.wd),open=wk&&mins>=570&&mins<960;
+  $('#clock').textContent=`ET ${String(t.h).padStart(2,'0')}:${String(t.m).padStart(2,'0')} ${t.wd}`;
+  $('#mkt').className='pill '+(open?'open':'closed');$('#mktText').textContent=open?'Market open':'Market closed'}
+setInterval(tickClock,15000);tickClock();
+
+// ---------- helpers
+const ago=ts=>{if(!ts)return'—';const s=Math.max(0,Date.now()/1000-ts);return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+const num=v=>typeof v==='number'?v:(v!==null&&v!==''&&!isNaN(v)?+v:NaN);
+const fmt=(k,v)=>{if(v==null)return'—';if(typeof v==='number')return Number.isInteger(v)?v.toLocaleString():v.toFixed(Math.abs(v)<1?4:2);
+  if(Array.isArray(v)&&v.every(x=>typeof x!=='object'))return esc(v.join(', '));if(typeof v==='object')return esc(JSON.stringify(v));return esc(v)};
+const file=n=>D.files[n]&&D.files[n].data;
+const age=n=>D.files[n]&&D.files[n].mtime;
+
+function table(rows,{cols,search=true,id='t'}={}){
+  if(!rows||!rows.length)return'<div class="empty">Nothing here yet.</div>';
+  cols=cols||[...new Set(rows.slice(0,50).flatMap(r=>Object.keys(r)))].filter(k=>(v=>typeof v!=='object'||Array.isArray(v))(rows.find(r=>r[k]!=null)?.[k])).slice(0,12);
+  let r=rows.filter(x=>!filter||JSON.stringify(x).toLowerCase().includes(filter));
+  if(sortKey&&cols.includes(sortKey))r=[...r].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return(typeof x==='number'&&typeof y==='number'?x-y:String(x??'').localeCompare(String(y??'')))*sortDir});
+  const isN=k=>rows.some(x=>typeof x[k]==='number');
+  return`<div class="scroll"><table><thead><tr>${cols.map(c=>`<th class="${isN(c)?'n':''}" data-sort="${esc(c)}">${esc(c)}${sortKey===c?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${
+   r.map(x=>`<tr>${cols.map(c=>{const v=x[c];let cls=isN(c)?'n':'';if(/pct|change|move|over/i.test(c)&&typeof v==='number')cls+=v>0?' up':v<0?' dn':'';return c==='symbol'&&v?`<td><a href="#" data-sym="${esc(v)}" style="color:var(--acc);font-weight:600;text-decoration:none">${esc(v)}</a></td>`:`<td class="${cls}">${fmt(c,v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div><div class="note">${r.length} of ${rows.length} rows</div>`}
+
+function kv(o){return`<table>${Object.entries(o).filter(([k,v])=>typeof v!=='object'||v===null).map(([k,v])=>`<tr><td class="sub">${esc(k)}</td><td>${fmt(k,v)}</td></tr>`).join('')}</table>`}
+
+// ---------- price ladder (plan.json)
+function ladder(p){
+  const lv=[['Target',p.target,'var(--up)'],['Range high',p.opening_range&&p.opening_range.high,'var(--mute)'],['Entry',p.entry,'var(--acc)'],['Range low',p.opening_range&&p.opening_range.low,'var(--mute)'],['Stop',p.stop,'var(--dn)']].filter(l=>typeof l[1]==='number');
+  if(lv.length<3)return'';
+  const hi=Math.max(...lv.map(l=>l[1])),lo=Math.min(...lv.map(l=>l[1])),pad=(hi-lo)*.12||1,top=hi+pad,bot=lo-pad,H=260,y=v=>8+(top-v)/(top-bot)*(H-16);
+  return`<svg viewBox="0 0 520 ${H}" width="100%" style="max-width:520px">${lv.map(([n,v,c])=>`<line x1="110" x2="500" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="${n==='Entry'?2.5:1.5}" ${n.startsWith('Range')?'stroke-dasharray="4 4"':''}/><text x="104" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${c}" font-weight="600">${n}</text><text x="506" y="${y(v)+4}" font-size="12" fill="currentColor">${v.toFixed(2)}</text>`).join('')}
+  <rect x="300" y="${y(p.target)}" width="40" height="${y(p.entry)-y(p.target)}" fill="var(--up)" opacity=".18"/><rect x="300" y="${y(p.entry)}" width="40" height="${y(p.stop)-y(p.entry)}" fill="var(--dn)" opacity=".18"/></svg>`}
+
+// ---------- views
+function overview(){
+  const wl=file('watchlist.json'),pl=file('plan.json'),pr=file('prices.json');
+  const u=D.universe,hits=wl&&wl.hits||[];
+  const card=(t,big,sub)=>`<div class="card"><h3>${t}</h3><div class="big">${big}</div><div class="sub">${sub}</div></div>`;
+  return`<div class="grid">
+   ${card('Universe',u?u.count.toLocaleString():'—',u?'stocks · built '+ago(u.mtime):'run “Build universe”')}
+   ${card('Scan hits',hits.length||'—',wl?`${esc(wl.mode||'')} scan · ${ago(age('watchlist.json'))}`:'no scan yet')}
+   ${card('Scanned',wl&&wl.scanned!=null?Number(wl.scanned).toLocaleString():'—',wl&&wl.failed!=null?Number(wl.failed).toLocaleString()+' failed / no data':'')}
+   ${card('Active plan',pl?esc(pl.symbol):'—',pl?`stop ${pl.stop} · target ${pl.target}`:'no plan (use /trader-exit)')}
+   ${card('Prices',pr&&pr.prices?Object.keys(pr.prices).length+' symbols':'—',pr?'as of '+ago(age('prices.json')):'')}
+  </div>
+  <h2 style="font-size:15px;margin:22px 0 10px">Data freshness</h2>
+  <div class="card">${Object.keys(D.files).length?Object.entries(D.files).map(([n,f])=>`<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${esc(n)}</span><span class="sub">${f.error?esc(f.error):ago(f.mtime)}</span></div>`).join(''):'<div class="empty">No files in trader/ yet. Go to <b>Jobs</b> and run Daily scan or Opening-range scan.</div>'}</div>
+  <p class="note">Data folder: ${esc(D.dataDir||'')}. This console only reads data and runs the read-only scan jobs. It cannot place orders.</p>`}
+
+function scanner(){
+  const wl=file('watchlist.json');if(!wl)return'<div class="empty">No watchlist yet. Run a scan from <b>Jobs</b>.</div>';
+  const H=held(),hits=(wl.hits||[]).map(h=>({held:H.has(h.symbol)?'● held':'',...h}));
+  return`<div class="row"><input type="search" id="q" placeholder="filter…" value="${esc(filter)}"><span class="pill">${esc(wl.mode||'')} · as of ${esc(wl.as_of||'')}</span><span class="pill">${wl.scanned??'?'} scanned · ${wl.failed??'?'} failed</span></div>${table(hits)}
+  <p class="note">A hit matched a rule. It is not a recommendation. Hits go stale as the price moves: re-run before acting.</p>`}
+
+function watch(){
+  const n=file('news_latest.json'),e=file('entry_watchlist.json');
+  let h='<h2 style="font-size:15px;margin:0 0 10px">Entry status</h2>';
+  if(Array.isArray(e)){const bad=e.filter(r=>r.error).length;h+=(bad?`<div class="note dn">${bad} of ${e.length} checks failed (network). Re-run Entry check.</div>`:'')+table(e.map(r=>({symbol:r.symbol,status:r.result&&r.result.status,reason:r.result&&r.result.reason,trigger:r.result&&r.result.trigger&&(r.result.trigger.time||JSON.stringify(r.result.trigger)),error:r.error})),{cols:['symbol','status','reason','trigger','error']})}else h+='<div class="empty">Run “Entry check” in Jobs.</div>';
+  h+='<h2 style="font-size:15px;margin:22px 0 10px">News & filings</h2>';
+  if(n&&n.items){const mv=(n.moves||[]).filter(m=>m.moving);
+    h+=(mv.length?`<div class="note">Moving: ${mv.map(m=>`<a href="#" data-sym="${esc(m.ticker)}" style="color:var(--acc)">${esc(m.ticker)}</a> <span class="${m.pct>=0?'up':'dn'}">${m.pct>0?'+':''}${m.pct}%</span>`).join(' · ')}</div>`:'')+
+    table(n.items.map(i=>({time:new Date(i.time).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),symbol:i.ticker,tags:i.tags,title:i.title,source:i.source,link:i.link})),{cols:['time','symbol','tags','title','source']})}else h+='<div class="empty">Run “News check” in Jobs.</div>';
+  return h}
+
+function trade(){
+  const p=file('plan.json'),t=file('timemachine.json'),o=file('orders.json');
+  let h='';
+  if(p)h+=`<div class="grid"><div class="card"><h3>${esc(p.symbol)} plan · ${esc(p.date||'')}</h3>${ladder(p)}</div><div class="card"><h3>Plan details</h3>${kv(p)}</div></div>`;
+  else h+='<div class="empty">No plan. Create one with <code>/trader-exit</code> in Claude.</div>';
+  if(t){h+='<h2 style="font-size:15px;margin:22px 0 10px">Time Machine</h2>';
+    const m=t.simulation||t.monte_carlo||t.model||t;const pct=['target_first','stop_first','neither','open'].map(k=>[k,find(m,k)]).filter(x=>typeof x[1]==='number');
+    if(pct.length>=2){const s=pct.reduce((a,b)=>a+b[1],0)||1,col={target_first:'var(--up)',stop_first:'var(--dn)'};
+      h+=`<div class="bar">${pct.map(([k,v])=>`<div style="width:${v/s*100}%;background:${col[k]||'var(--mute)'}">${k.replace('_',' ')} ${(v/s*100).toFixed(1)}%</div>`).join('')}</div>`}
+    h+=`<details open><summary>All fields</summary><pre>${esc(JSON.stringify(t,null,1))}</pre></details>`}
+  if(o)h+=`<h2 style="font-size:15px;margin:22px 0 10px">Orders (not placed)</h2><pre>${esc(JSON.stringify(o,null,1))}</pre>`;
+  return h}
+function find(o,k,d=0){if(!o||typeof o!=='object'||d>4)return;for(const[kk,v]of Object.entries(o)){if(kk===k&&typeof v==='number')return v;if(v&&typeof v==='object'){const r=find(v,k,d+1);if(r!==undefined)return r}}}
+
+function prices(){
+  const p=file('prices.json'),a=file('alerts.json'),l=file('alerts_latest.json');let h='';
+  if(p&&p.prices){const rows=Object.entries(p.prices).map(([s,v])=>{const d=(p.detail||{})[s]||{};const pc=d.prev_close;return{symbol:s,price:v,prev_close:pc,change_pct:pc?+((v/pc-1)*100).toFixed(2):null,time:d.time,source:d.source}});
+    h+=`<div class="row"><span class="pill">${esc(p.source||'')} · ${ago(age('prices.json'))}</span></div>`+table(rows);h+=`<p class="note">${esc(p.note||'')}</p>`}
+  else h+='<div class="empty">No prices yet. Run “Check alerts + prices”.</div>';
+  const rules=a&&(a.rules||a);if(rules&&typeof rules==='object'){const rows=Array.isArray(rules)?rules:Object.entries(rules).map(([id,r])=>({id,...(typeof r==='object'?r:{value:r})}));
+    h+='<h2 style="font-size:15px;margin:22px 0 10px">Alert rules</h2>'+table(rows)}
+  if(l&&l.rings&&l.rings.length)h+='<h2 style="font-size:15px;margin:22px 0 10px">Rang on last check</h2>'+table(l.rings);
+  return h}
+
+function jobsView(){
+  const groups={};J.forEach(j=>(groups[j.group]=groups[j.group]||[]).push(j));
+  return Object.entries(groups).map(([g,js])=>`<h2 style="font-size:15px;margin:18px 0 10px">${g}</h2><div class="grid">${js.map(j=>{const s=j.status||{},run=s.state==='running';
+   return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(j.label)}</b><span class="badge b-${s.state}">${esc(s.state==='never'?'never run':s.state==='empty'?'ran · nothing found':s.state)}</span></div>
+   <div class="sub" style="margin:6px 0 10px">${esc(j.desc)}</div>
+   <div style="display:flex;gap:8px;align-items:center"><button class="act" data-run="${j.id}" ${run?'disabled':''}>${run?'Running…':'Run'}</button><button class="ghost" data-log="${j.id}">Log</button><span class="sub">${s.finished?ago(s.finished):''}</span></div></div>`}).join('')}</div>`).join('')+
+   `<pre id="log" style="margin-top:16px;display:none"></pre>
+   <p class="note">Automate: <code>python3 dashboard/refresh.py premarket|intraday|weekly</code> from cron. See dashboard/README.md.</p>`}
+
+function raw(){return Object.entries(D.files).map(([n,f])=>`<details><summary>${esc(n)} · ${f.error?esc(f.error):ago(f.mtime)}</summary><pre>${esc(JSON.stringify(f.data,null,1).slice(0,200000))}</pre></details>`).join('')||'<div class="empty">No files yet.</div>'}
+
+// ---------- global time range (drives every graph)
+const RLABEL={'1D':'1 day','1W':'1 week','1M':'1 month','3M':'3 months','6M':'6 months','1Y':'1 year','5Y':'5 years'};
+let RANGE='1D';try{const v=localStorage.getItem('range');if(RLABEL[v])RANGE=v}catch(e){}
+const rangeX=v=>{const d=new Date(v*1000);return RANGE==='1D'?d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):['1W','1M'].includes(RANGE)?d.toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString([], {month:'short',day:'numeric',year:'2-digit'})};
+const dtX=v=>new Date(v*1000).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+let chartRng=null;
+function fillRange(){$('#rng').innerHTML=Object.entries(RLABEL).map(([k,l])=>`<option value="${k}" ${k===RANGE?'selected':''}>${k} · ${l}</option>`).join('')}
+fillRange();
+document.addEventListener('change',e=>{if(e.target.id==='rng'){RANGE=e.target.value;try{localStorage.setItem('range',RANGE)}catch(x){}
+  BD=null;MK=null;chartRng=null;if(chartSym&&tab==='chart')loadBars(chartSym);else render()}});
+
+// ---------- line / candle charts (inline SVG)
+function lineChart(pts,{w=900,h=260,fmtX,fmtY=v=>v.toFixed(2),refs=[]}={}){
+  if(!pts||pts.length<2)return'<div class="empty">Not enough points yet.</div>';
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]).concat(refs.map(r=>r.v)),x0=Math.min(...xs),x1=Math.max(...xs);
+  let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0)*.08||1;y0-=pd;y1+=pd;
+  const L=58,R=14,T=10,B=24,X=x=>L+(x-x0)/((x1-x0)||1)*(w-L-R),Y=y=>T+(y1-y)/(y1-y0)*(h-T-B);
+  const grid=[0,.25,.5,.75,1].map(f=>{const v=y0+(y1-y0)*f;return`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${fmtY(v)}</text>`}).join('');
+  const tx=[0,.5,1].map(f=>{const x=x0+(x1-x0)*f;return`<text x="${X(x)}" y="${h-6}" text-anchor="${f?f<1?'middle':'end':'start'}" font-size="11" fill="var(--mute)">${(fmtX||rangeX)(x)}</text>`}).join('');
+  const up=pts[pts.length-1][1]>=pts[0][1];
+  const rl=refs.map(r=>`<line x1="${L}" x2="${w-R}" y1="${Y(r.v)}" y2="${Y(r.v)}" stroke="${r.c}" stroke-dasharray="5 4"/><text x="${w-R-2}" y="${Y(r.v)-4}" text-anchor="end" font-size="11" fill="${r.c}">${r.n} ${r.v}</text>`).join('');
+  return`<svg viewBox="0 0 ${w} ${h}" width="100%">${grid}${tx}${rl}<polyline fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="1.8" points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/></svg>`}
+
+let chartSym=null,chartData=null,chartErr=null;
+async function loadBars(sym){chartSym=sym;chartData=null;chartRng=null;chartErr=null;DEC=null;decErr=null;tab='chart';render();
+  fetch('/api/analyze?symbol='+encodeURIComponent(sym)).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error);DEC=j}).catch(e=>{decErr=e.message}).finally(()=>{if(tab==='chart'&&chartSym===sym)render()});
+  try{const [r,r2]=await Promise.all([fetch('/api/bars?symbol='+encodeURIComponent(sym)),fetch('/api/range?symbols='+encodeURIComponent(sym)+'&range='+RANGE)]);
+    const j=await r.json();if(!r.ok)throw new Error(j.error);chartData=j;const k=await r2.json();chartRng=k[sym.toUpperCase()]||null}catch(e){chartErr=e.message}render()}
+function chartView(){
+  const p=file('plan.json'),hits=(file('watchlist.json')||{}).hits||[];
+  const quick=[...new Set([...(p?[p.symbol]:[]),...hits.slice(0,12).map(h=>h.symbol)])].filter(Boolean);
+  let h=`<div class="row"><input type="search" id="sym" placeholder="Ticker, e.g. TSLA" value="${esc(chartSym||'')}" style="width:140px"><button class="act" id="go">Load</button>${quick.map(q=>`<button class="ghost" data-sym="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+  if(chartErr)return h+`<div class="empty">Could not load: ${esc(chartErr)}</div>`;
+  if(!chartSym)return h+'<div class="empty">Pick a ticker (or click a symbol in the Scanner).</div>';
+  if(!chartData)return h+'<div class="empty">Loading…</div>';
+  const b=chartData.bars,days=[...new Set(b.map(r=>new Date(r[0]*1000).toDateString()))],last=days[days.length-1];
+  const today=b.filter(r=>new Date(r[0]*1000).toDateString()===last),pc=chartData.prev_close,cl=today[today.length-1][4];
+  const refs=[];if(p&&p.symbol===chartData.symbol){refs.push({n:'target',v:p.target,c:'var(--up)'},{n:'entry',v:p.entry,c:'var(--acc)'},{n:'stop',v:p.stop,c:'var(--dn)'})}
+  h+=`<div class="grid" style="margin-bottom:14px"><div class="card"><h3>${esc(chartData.symbol)}</h3><div class="big">${cl.toFixed(2)}</div><div class="sub">${pc?`<span class="${cl>=pc?'up':'dn'}">${((cl/pc-1)*100).toFixed(2)}%</span> vs prev close ${pc} · `:''}${today.length} bars on ${esc(last)}</div></div></div>`;
+  h+=decTop();
+  if(RANGE==='1D'){
+    h+=`<div class="card"><h3>Today · 5-minute closes</h3>${lineChart(today.map(r=>[r[0],r[4]]),{refs})}</div>`;
+    h+=`<div class="card" style="margin-top:14px"><h3>Last ${days.length} sessions · 5-minute closes</h3>${lineChart(b.map(r=>[r[0],r[4]]),{fmtX:dtX})}</div>`;
+  }else{
+    const R=chartRng;
+    h+=R?`<div class="card"><h3>${RLABEL[RANGE]} · ${R.c.length} points <span class="${R.pct>=0?'up':'dn'}" style="text-transform:none;letter-spacing:0">${R.pct>0?'+':''}${R.pct.toFixed(2)}%</span> <span style="text-transform:none;letter-spacing:0">· low ${Math.min(...R.c).toFixed(2)} · high ${Math.max(...R.c).toFixed(2)}</span></h3>${lineChart(R.t.map((t,i)=>[t,R.c[i]]))}</div>`:`<div class="card"><div class="empty">No ${RLABEL[RANGE]} data for ${esc(chartSym)}.</div></div>`;
+    h+=`<div class="card" style="margin-top:14px"><h3>Today · 5-minute closes</h3>${lineChart(today.map(r=>[r[0],r[4]]),{refs,fmtX:dtX})}</div>`;
+  }
+  h+=decBottom();
+  h+='<p class="note">Delayed free Yahoo data. Not investment advice: every line above is a mechanical rule or a statistic on past prices. Plan levels on the chart show only when the plan is for this symbol.</p>';return h}
+
+let HO=null;
+async function loadHold(){try{HO=await (await fetch('/api/holdings')).json()}catch(e){HO={positions:[],error:'server unreachable'}}}
+const held=()=>new Set(((file('portfolio.json')||{}).positions||[]).map(p=>(p.ticker||'').toUpperCase()));
+
+// ---------- portfolio table: shares, average cost, cost basis, value, net profit / loss
+let PFEDIT=false;
+function pfHtml(H){
+  const ok=H.filter(x=>!x.error),has=ok.filter(x=>x.avg_cost!=null),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
+  const cb=sum(has,'cost_basis'),pl=sum(has,'pnl_usd'),val=sum(ok,'value'),day=sum(ok,'day_usd'),valHas=sum(has,'value');
+  const pct=cb?pl/cb*100:null,cls=v=>v>=0?'up':'dn',m=v=>v==null?'—':money(v);
+  const card=(t,big,sub)=>`<div class="card"><h3>${t}</h3><div class="big2">${big}</div><div class="sub">${sub}</div></div>`;
+  let h=`<div class="grid" style="margin-bottom:14px">${card('Net profit / loss',has.length?`<span class="${cls(pl)}">${pl>=0?'+':'-'}${money(Math.abs(pl))}</span>`:'—',has.length?`<span class="${cls(pl)}">${pct>=0?'+':''}${pct.toFixed(2)}%</span> on ${m(cb)} invested${has.length<ok.length?` · ${has.length} of ${ok.length} holdings have a cost set`:''}`:'enter your average costs below')}
+   ${card('Total invested',has.length?m(cb):'—','cost basis of holdings with a cost set')}${card('Current value',m(val),ok.length+' holdings')}${card('Today',`<span class="${cls(day)}">${day>=0?'+':'-'}${money(Math.abs(day))}</span>`,'change since yesterday\'s close')}</div>`;
+  h+=`<div class="scroll pf" style="max-height:none"><table><thead><tr><th>Stock</th><th class="n">Shares</th><th class="n">Avg cost</th><th class="n">Cost basis</th><th class="n">Price</th><th class="n">Value</th><th class="n">Net P&amp;L</th><th class="n">Net %</th><th class="n">Today</th></tr></thead><tbody>${H.map(x=>x.error?`<tr><td><a href="#" data-sym="${esc(x.symbol)}" style="color:var(--acc);font-weight:600">${esc(x.symbol)}</a></td><td class="n">${x.shares??'—'}</td><td colspan="7" class="sub">no data: ${esc(x.error)}</td></tr>`:
+   `<tr><td><a href="#" data-sym="${esc(x.symbol)}" style="color:var(--acc);font-weight:600">${esc(x.symbol)}</a></td><td class="n">${x.shares}</td><td class="n">${x.avg_cost!=null?'$'+x.avg_cost:`<a href="#" data-pfedit style="color:var(--acc)">set cost</a>`}</td><td class="n">${m(x.cost_basis)}</td><td class="n">${x.price.toFixed(2)}</td><td class="n">${m(x.value)}</td>
+   <td class="n ${x.pnl_usd!=null?cls(x.pnl_usd):''}">${x.pnl_usd!=null?(x.pnl_usd>=0?'+':'-')+money(Math.abs(x.pnl_usd)):'—'}</td><td class="n ${x.pnl_pct!=null?cls(x.pnl_pct):''}">${x.pnl_pct!=null?(x.pnl_pct>0?'+':'')+x.pnl_pct+'%':'—'}</td><td class="n ${cls(x.day_usd)}">${x.day_usd>=0?'+':'-'}${money(Math.abs(x.day_usd))}</td></tr>`).join('')}</tbody>
+   <tfoot><tr><td>Total</td><td></td><td></td><td class="n">${has.length?m(cb):'—'}</td><td></td><td class="n">${m(val)}</td><td class="n ${has.length?cls(pl):''}">${has.length?(pl>=0?'+':'-')+money(Math.abs(pl)):'—'}</td><td class="n ${has.length?cls(pl):''}">${has.length?(pct>=0?'+':'')+pct.toFixed(2)+'%':'—'}</td><td class="n ${cls(day)}">${day>=0?'+':'-'}${money(Math.abs(day))}</td></tr></tfoot></table></div>
+   <p class="note">Net P&amp;L = (current price − your average cost) × shares, on shares you still hold (unrealised). Profit already realised from past sales is not tracked here. Totals cover only holdings with a cost set. Prices are delayed free data and your broker's figures will differ slightly.</p>
+   <div style="margin:6px 0 14px"><button class="ghost" id="pfedit">${PFEDIT?'Close editor':'Edit shares & average costs'}</button></div>`;
+  if(PFEDIT)h+=`<div class="card pfe" id="pf-form" style="margin-bottom:14px"><h3>Your positions</h3><div class="sub" style="margin-bottom:8px">Shares and the average price you paid per share (Robinhood shows it as “Average cost” on each stock's page). Leave cost blank if unknown. Shares 0 removes a stock.</div>
+   <table><thead><tr><th>Stock</th><th class="n">Shares</th><th class="n">Avg cost ($/share)</th></tr></thead><tbody>${H.map(x=>`<tr><td><b>${esc(x.symbol)}</b></td><td class="n"><input type="number" step="any" min="0" data-pfs="${esc(x.symbol)}" value="${x.shares??''}"></td><td class="n"><input type="number" step="any" min="0" data-pfc="${esc(x.symbol)}" value="${x.avg_cost??''}" placeholder="unknown"></td></tr>`).join('')}</tbody></table>
+   <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="act" id="pfsave">Save</button><span class="sub" id="pfmsg"></span></div></div>`;
+  return h}
+function holdingsView(){
+  if(!BD){if(!bdErr)loadBoard();return bdErr?`<div class="empty">${esc(bdErr)}</div>`:'<div class="empty">Loading your holdings…</div>'}
+  return`<div id="pf">${pfHtml(BD.holdings)}</div>`}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='pfedit'||e.target.closest('[data-pfedit]')){e.preventDefault();PFEDIT=!PFEDIT;if(e.target.closest('[data-pfedit]'))PFEDIT=true;render();if(PFEDIT){const f=$('#pf-form');if(f)f.scrollIntoView({behavior:'smooth',block:'center'})}return}
+  if(e.target.id==='pfsave'){const btn=e.target;btn.disabled=true;let bad=0;
+    for(const x of BD.holdings){const sh=document.querySelector(`[data-pfs="${x.symbol}"]`),ac=document.querySelector(`[data-pfc="${x.symbol}"]`);if(!sh)continue;
+      const shv=sh.value.trim(),acv=ac.value.trim();if(shv===String(x.shares??'')&&acv===String(x.avg_cost??''))continue;
+      const body=+shv===0?{ticker:x.symbol,remove:true}:{ticker:x.symbol,shares:shv,avg_cost:acv};
+      if(!await post('/api/position',body))bad++}
+    PFEDIT=bad>0;BD=null;await load();render();return}
+});
+
+let histSym=null;
+async function loadHist(){try{HS=await (await fetch('/api/series')).json()}catch(e){HS={scans:[],prices:{}}}}
+let HS=null;
+function historyView(){
+  if(!HS){loadHist().then(render);return'<div class="empty">Loading history…</div>'}
+  const sc=HS.scans,ps=HS.prices,syms=Object.keys(ps);
+  let h='';
+  if(!sc.length&&!syms.length)return'<div class="empty">No history yet. Every scan, news check, entry check and alert check is archived to <code>trader/history/</code> as it runs; this fills in over time.</div>';
+  h+=`<div class="card"><h3>Scan hits over time</h3>${lineChart(sc.map(s=>[s.t,s.n]),{fmtY:v=>Math.round(v),fmtX:dtX})}</div>`;
+  h+=`<div class="card" style="margin-top:14px"><h3>Scan snapshots (${sc.length})</h3>${table(sc.slice().reverse().map(s=>({when:new Date(s.t*1000).toLocaleString(),job:s.job,hits:s.n,scanned:s.scanned,top:s.symbols.slice(0,8).join(', ')})))}</div>`;
+  if(syms.length){histSym=histSym&&ps[histSym]?histSym:syms[0];
+    h+=`<div class="card" style="margin-top:14px"><h3>Price history from alert checks</h3><div class="row">${syms.map(s=>`<button class="${s===histSym?'act':'ghost'}" data-hs="${esc(s)}">${esc(s)}</button>`).join('')}</div>${lineChart(ps[histSym],{fmtX:dtX})}</div>`}
+  return h}
+
+
+// ---------- board + market overview
+let BD=null,MK=null,bdErr=null,mkErr=null;
+const post=async(path,body)=>{const r=await fetch(path,{method:'POST',headers:{'X-Dash':'1','Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){alert((await r.json()).error||'failed');return false}return true};
+async function loadBoard(force){try{const r=await fetch('/api/board?range='+RANGE);BD=await r.json();bdErr=r.ok?null:BD.error;
+    if(r.ok){const q=await (await fetch('/api/quotes')).json();if(q.session&&q.session!=='regular'){BD.holdings.forEach(x=>applyQuote(x,q.quotes[x.symbol]));BD.watching.forEach(x=>applyQuote(x,q.quotes[x.symbol]))}}}
+  catch(e){bdErr=bdErr||'server unreachable'}render()}
+async function loadMarket(){try{const r=await fetch('/api/market?range='+RANGE);MK=await r.json();mkErr=r.ok?null:MK.error}catch(e){mkErr='server unreachable'}render()}
+const money=v=>v==null?'—':(v<0?'-':'')+'$'+Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:2});
+const pc=(v,d=2)=>v==null?'—':`<span class="${v>=0?'up':'dn'}">${v>0?'+':''}${v.toFixed(d)}%</span>`;
+function spark(arr,{w=120,h=34,stop}={}){if(!arr||arr.length<2)return'';const lo=Math.min(...arr,stop??Infinity),hi=Math.max(...arr),X=i=>i/(arr.length-1)*w,Y=v=>h-2-(v-lo)/((hi-lo)||1)*(h-4),up=arr[arr.length-1]>=arr[0];
+  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${stop!=null&&stop>=lo?`<line x1="0" x2="${w}" y1="${Y(stop)}" y2="${Y(stop)}" stroke="var(--dn)" stroke-dasharray="3 3" opacity=".7"/>`:''}<polyline fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="1.6" points="${arr.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/></svg>`}
+function card(x,kind){
+  if(x.error)return`<div class="sc"><div class="hd"><a class="sy" href="#" data-sym="${esc(x.symbol)}">${esc(x.symbol)}</a></div><div class="sub">No data: ${esc(x.error)}</div>${kind==='watch'?`<button class="ghost mini" data-wrm="${esc(x.symbol)}">Remove</button>`:''}</div>`;
+  const s=x.signal;let h=`<div class="sc t-${s.tone}"><div class="hd"><div><a class="sy" href="#" data-sym="${esc(x.symbol)}">${esc(x.symbol)}</a> <span class="sub">${esc((x.name||'').slice(0,26))}</span></div><div class="px">${x.price.toFixed(2)} ${pc(x.day_pct)}${x.session&&x.session!=='regular'&&x.ext_pct!=null?`<div class="sub" style="text-align:right;font-weight:400" title="Last trade ${esc(lastTrade(x.last_t))}. Regular close ${x.reg_close}">${SESS[x.session]} ${pc(x.ext_pct)}</div>`:''}${RANGE!=='1D'&&x.range_pct!=null?`<div class="sub" style="text-align:right;font-weight:400">${RANGE} ${pc(x.range_pct)}</div>`:''}</div></div>
+   <div style="display:flex;justify-content:space-between;align-items:center"><span class="sg ${s.tone}" title="${esc(SIGMEAN[s.label]||'')}" style="cursor:help">${esc(s.label)}</span>${spark(x.spark,{stop:['1D','1W'].includes(RANGE)?null:x.stop})}</div>`;
+  if(kind==='hold')h+=`<div class="kv"><div><span>Shares</span>${x.shares}</div><div><span>Avg cost</span>${x.avg_cost!=null?'$'+x.avg_cost:`<a href="#" data-edit="${esc(x.symbol)}" style="color:var(--acc)">set cost</a>`}</div><div><span>Value</span>${money(x.value)}</div>
+   <div><span>P&amp;L</span>${x.pnl_usd!=null?`<span class="${x.pnl_usd>=0?'up':'dn'}">${money(x.pnl_usd)} (${x.pnl_pct}%)</span>`:'—'}</div><div><span>Today</span><span class="${x.day_usd>=0?'up':'dn'}">${money(x.day_usd)}</span></div><div><span>Stop line</span>${x.stop}</div></div>`;
+  else h+=`<div class="kv"><div><span>RSI</span>${x.rsi}</div><div><span>Vol vs normal</span>${x.relvol!=null?x.relvol+'x':'—'}</div><div><span>Stop line</span>${x.stop}</div><div><span>20d high</span>${x.high20}</div><div><span>From 1y high</span>${x.off_high_pct}%</div><div><span>${kind==='watch'?'Targets (buy/sell)':'Sector'}</span>${kind==='watch'?`${x.target_buy??'—'} / ${x.target_sell??'—'}`:esc(x.sector||'—')}</div></div>`;
+  h+=`<ul class="why">${x.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${x.next?`<div class="nx">▶ ${esc(x.next)}</div>`:''}`;
+  if(x.note)h+=`<div class="sub" style="margin-top:4px">📝 ${esc(x.note)}</div>`;
+  h+=`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="ghost mini" data-sym="${esc(x.symbol)}">Full analysis →</button>`+(kind==='hold'?`<button class="ghost mini" data-edit="${esc(x.symbol)}">Edit shares / cost</button>`:kind==='watch'?`<button class="ghost mini" data-targets="${esc(x.symbol)}">Set targets</button><button class="ghost mini" data-wrm="${esc(x.symbol)}">Remove</button>`:`<button class="act mini" data-wadd="${esc(x.symbol)}">+ Watch</button>`)+`</div></div>`;return h}
+function boardView(){
+  if(!BD){if(!bdErr)loadBoard();if(!MK&&!mkErr)loadMarket();return bdErr?`<div class="empty">${esc(bdErr)}</div>`:'<div class="empty">Analysing your stocks…</div>'}
+  let h='<div class="note" style="margin:0 0 10px">Flags are rules on past prices, not forecasts. Hover a badge for its meaning, or open the <a href="#" data-tab="legend" style="color:var(--acc)">Legend</a>.</div>';
+  if(MK&&MK.indexes)h+=`<div class="chips">${MK.indexes.map(i=>`<span class="pill">${esc(i.name)} ${pc(i.pct)}</span>`).join('')}<span class="pill">Breadth <b class="up">${MK.breadth.up}</b> up / <b class="dn">${MK.breadth.down}</b> down</span></div>`;
+  h+=liveBar();
+  const H=BD.holdings,tv=H.reduce((a,x)=>a+(x.value||0),0),pl=H.reduce((a,x)=>a+(x.pnl_usd||0),0),hasC=H.some(x=>x.pnl_usd!=null);
+  h+=`<div class="sec"><h2>Portfolio</h2><span class="sub">net profit / loss per stock</span></div><div id="pf">${pfHtml(BD.holdings)}</div>`;
+  h+=`<div class="sec"><h2>Holdings</h2><span class="sub">${H.length} positions · ${money(tv)}${hasC?` · P&amp;L <span class="${pl>=0?'up':'dn'}">${money(pl)}</span>`:''}</span></div><div class="cards" id="hold-cards">${H.map(x=>card(x,'hold')).join('')||'<div class="empty">No holdings in trader/portfolio.json</div>'}</div>`;
+  h+=`<div class="sec"><h2>My watchlist</h2><input type="search" id="wadd" placeholder="Add ticker, e.g. AMD" style="width:150px"><button class="act mini" id="wgo">Add</button></div><div class="cards" id="watch-cards">${BD.watching.map(x=>card(x,'watch')).join('')||'<div class="empty">Add the tickers you want to keep an eye on.</div>'}</div>`;
+  h+=`<div class="sec"><h2>Suggested by the algorithm</h2><span class="sub">top of ${BD.scanned} stocks scanned (your scan hits + large caps), excluding what you hold or watch</span></div><div class="cards">${BD.suggested.map(x=>card(x,'sugg')).join('')||'<div class="empty">Nothing scores high enough right now.</div>'}</div>`;
+  const R=BD.rules;h+=`<p class="note">Flags are mechanical rules on delayed free data, not advice. Stop line = highest close of the last 20 sessions minus ${R.trail_atr}×ATR. Stretched = ${R.stretched_atr}+ ATR above the 20-day average or RSI ≥ ${R.rsi_hot}. Breakout = new 20-day closing high on ≥ ${R.breakout_relvol}× pace-adjusted volume. “Oversold” = RSI under ${R.oversold_rsi}. Set average cost and your own buy/sell targets for sharper flags.</p>`;return h}
+
+function raceChart(stocks,w=900,h=300){
+  const all=stocks.filter(s=>s.series&&s.series.length>3);if(!all.length)return'';
+  const t0=Math.min(...all.map(s=>s.series[0][0])),t1=Math.max(...all.map(s=>s.series[s.series.length-1][0])),vs=all.flatMap(s=>s.series.map(p=>p[1]));
+  let lo=Math.min(...vs,0),hi=Math.max(...vs,0);const pd=(hi-lo)*.06||1;lo-=pd;hi+=pd;const L=44,R=70,T=8,B=20,X=t=>L+(t-t0)/((t1-t0)||1)*(w-L-R),Y=v=>T+(hi-v)/(hi-lo)*(h-T-B);
+  const sorted=[...all].sort((a,b)=>b.pct-a.pct),lab=[...sorted.slice(0,4),...sorted.slice(-4)];
+  const grid=[lo+pd,0,hi-pd].map(v=>`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" ${v===0?'':'stroke-dasharray="2 4"'}/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v.toFixed(1)}%</text>`).join('');
+  return`<svg viewBox="0 0 ${w} ${h}" width="100%">${grid}${all.map(s=>`<polyline fill="none" stroke="${s.pct>=0?'var(--up)':'var(--dn)'}" stroke-width="1" opacity=".38" points="${s.series.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`).join('')}
+   ${lab.map(s=>`<text x="${w-R+4}" y="${Y(s.pct)+4}" font-size="11" font-weight="600" fill="${s.pct>=0?'var(--up)':'var(--dn)'}">${esc(s.symbol)} ${s.pct>0?'+':''}${s.pct.toFixed(1)}</text>`).join('')}<text x="${L}" y="${h-4}" font-size="11" fill="var(--mute)">${rangeX(t0)}</text><text x="${w-R}" y="${h-4}" text-anchor="end" font-size="11" fill="var(--mute)">${rangeX(t1)}</text></svg>`}
+function marketView(){
+  if(!MK){if(!mkErr)loadMarket();return mkErr?`<div class="empty">${esc(mkErr)}</div>`:'<div class="empty">Loading the market…</div>'}
+  const B=MK.breadth,tot=B.up+B.down||1,mine=new Set([...held(),...((file('mylist.json')||{}).symbols||[]).map(i=>i.ticker)]);
+  let h=liveBar()+`<div class="chips">${MK.indexes.map(i=>`<span class="pill">${esc(i.name)} ${pc(i.pct)}</span>`).join('')}</div>
+  <div class="grid" style="margin-bottom:14px"><div class="card"><h3>Breadth · ${MK.stocks.length} large caps · ${RLABEL[RANGE]}</h3><div class="bar"><div style="width:${B.up/tot*100}%;background:var(--up)">${B.up} up</div><div style="width:${B.down/tot*100}%;background:var(--dn)">${B.down} down</div></div><div class="sub">${B.up>B.down*1.5?'Broad strength':B.down>B.up*1.5?'Broad weakness':'Mixed tape'} · updated ${ago(MK.asof)}</div></div>
+  <div class="card"><h3>Sectors · ${RLABEL[RANGE]}</h3>${[...MK.sectors].sort((a,b)=>b.pct-a.pct).map(s=>`<div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(s.name)}</span>${pc(s.pct)}</div>`).join('')}</div></div>
+  <div class="card"><h3>Every stock · ${RLABEL[RANGE]} (% from ${RANGE==='1D'?"yesterday's close":'the start of the range'})</h3>${raceChart(MK.stocks)}</div>`;
+  const bySec={};MK.stocks.forEach(s=>(bySec[s.sector]=bySec[s.sector]||[]).push(s));
+  h+='<h2 style="font-size:15px;margin:22px 0 10px">Heatmap by sector</h2>';
+  h+=Object.entries(bySec).sort((a,b)=>b[1].reduce((x,s)=>x+s.pct,0)/b[1].length-a[1].reduce((x,s)=>x+s.pct,0)/a[1].length).map(([sec,arr])=>`<div style="margin-bottom:12px"><div class="sub" style="margin-bottom:4px">${esc(sec)}</div><div class="tiles">${[...arr].sort((a,b)=>b.pct-a.pct).map(s=>{const a=Math.min(.75,.12+Math.abs(s.pct)/4),c=s.pct>=0?`rgba(15,138,75,${a})`:`rgba(200,54,43,${a})`;
+    return`<a href="#" class="tile" data-sym="${esc(s.symbol)}" style="background:${c};${mine.has(s.symbol)?'outline:2px solid var(--acc)':''}"><b>${esc(s.symbol)}</b><i>${s.pct>0?'+':''}${s.pct.toFixed(2)}%</i>${spark(s.series.map(p=>p[1]),{w:56,h:22})}</a>`}).join('')}</div></div>`).join('');
+  return h+'<p class="note">Outlined tiles are yours (holdings and watchlist). Large-cap universe with a hand-kept sector map; delayed free data. Click a tile for its chart.</p>'}
+
+// ---------- Fetch data: run everything, or only what is ticked
+const LIVE=[{id:'live_board',label:'Board analysis',group:'Live pulls',desc:'Holdings, watchlist and suggestions (~3 s)',live:'/api/board?fresh=1'},
+            {id:'live_market',label:'Market overview',group:'Live pulls',desc:'Indexes, sectors, heatmap (~1 s)',live:'/api/market?fresh=1'}];
+const TIME={universe:'~10 s',daily:'~2–3 min',orb:'~3–4 min',news:'~1 min',entry:'~1 min',alerts:'~10 s',timemachine:'~1 min'};
+const ORDER=['universe','daily','orb','live_board','live_market','news','entry','alerts','timemachine'];
+let SEL=new Set(ORDER),FRES={},fbusy=false,fmsg='';
+try{const v=JSON.parse(localStorage.getItem('fetchSel')||'null');if(Array.isArray(v))SEL=new Set(v)}catch(e){}
+const saveSel=()=>{try{localStorage.setItem('fetchSel',JSON.stringify([...SEL]))}catch(e){}};
+function fitems(){const all=[...J.map(j=>({id:j.id,label:j.label,group:j.group,desc:j.desc+' ('+(TIME[j.id]||'')+')'})),...LIVE];return ORDER.map(id=>all.find(x=>x.id===id)).filter(Boolean)}
+function fpanel(){const it=fitems(),groups=[...new Set(it.map(x=>x.group))];
+  $('#fpanel').innerHTML=`<div style="display:flex;gap:6px;margin-bottom:4px"><button class="ghost mini" id="fa">All</button><button class="ghost mini" id="fn">None</button><button class="ghost mini" id="fq">Quick (no scans)</button></div>`+
+   groups.map(g=>`<div class="grp">${esc(g)}</div>`+it.filter(x=>x.group===g).map(x=>`<label><input type="checkbox" data-f="${x.id}" ${SEL.has(x.id)?'checked':''} ${fbusy?'disabled':''}><span>${esc(x.label)}<small>${esc(x.desc)}</small></span>${FRES[x.id]?`<span class="fres ${FRES[x.id]}">${FRES[x.id]==='run'?'running…':FRES[x.id]}</span>`:''}</label>`).join('')).join('')+
+   `<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="act" id="frun" ${fbusy||!SEL.size?'disabled':''}>Run ${SEL.size} selected</button><span class="sub">${esc(fmsg)}</span></div>
+    <div class="note">Runs in order, one at a time. A scan outside market hours, alerts without rules, or Time Machine without a plan will say “empty”, which is normal.</div>`}
+function fbtn(){const b=$('#fall');b.disabled=fbusy;b.textContent=fbusy?fmsg||'Fetching…':'Fetch all data';$('#fsel').textContent=fbusy?'…':'Choose ▾'}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function runFetch(ids){
+  if(fbusy)return;ids=ORDER.filter(i=>ids.includes(i));if(!ids.length)return;fbusy=true;FRES={};
+  for(let n=0;n<ids.length;n++){const id=ids[n],it=fitems().find(x=>x.id===id);fmsg=`${n+1}/${ids.length} ${it?it.label:id}`;FRES[id]='run';fbtn();fpanel();
+    try{
+      if(it&&it.live){const r=await fetch(it.live+'&range='+RANGE);FRES[id]=r.ok?'ok':'failed'}
+      else{await fetch('/api/run',{method:'POST',headers:{'X-Dash':'1','Content-Type':'application/json'},body:JSON.stringify({job:id})});
+        let st='running';for(let k=0;k<900&&st==='running';k++){await sleep(2000);const js=await (await fetch('/api/jobs')).json();st=(js.find(j=>j.id===id)||{status:{}}).status.state||'failed';J=js;if(tab==='jobs')render()}
+        FRES[id]=st==='running'?'failed':st}
+    }catch(e){FRES[id]='failed'}
+  }
+  fbusy=false;const bad=ids.filter(i=>FRES[i]==='failed').length;fmsg=bad?`done, ${bad} failed`:'done';BD=null;MK=null;HS=null;HO=null;await load();fbtn();fpanel()}
+document.addEventListener('click',e=>{
+  const fx=e.target.closest('#fx');
+  if(!fx){$('#fpanel').hidden=true}
+  if(e.target.id==='fsel'){const p=$('#fpanel');p.hidden=!p.hidden;if(!p.hidden)fpanel();return}
+  if(e.target.id==='fall'){SEL=new Set(ORDER);saveSel();runFetch(ORDER);return}
+  if(e.target.id==='frun'){saveSel();runFetch([...SEL]);return}
+  if(e.target.id==='fa'){SEL=new Set(ORDER);saveSel();fpanel();return}
+  if(e.target.id==='fn'){SEL=new Set();saveSel();fpanel();return}
+  if(e.target.id==='fq'){SEL=new Set(['live_board','live_market','news','entry','alerts']);saveSel();fpanel();return}
+  const cb=e.target.closest('[data-f]');if(cb){cb.checked?SEL.add(cb.dataset.f):SEL.delete(cb.dataset.f);saveSel();fpanel()}
+});
+
+// ---------- legend
+const SIGMEAN={
+ 'Hold':'No rule is firing and the trend is intact. Nothing to do.',
+ 'Add zone':'Uptrend, price pulled back to its 20-day average, RSI 40–60. A common place people add, if they want more.',
+ 'Consider trimming':'Stretched: RSI very high or price far above its 20-day average. Rallies like this often cool off. A prompt to think about taking some profit, not a sell order.',
+ 'Review: weak, oversold':'Below its stop line, but RSI is under 35 (oversold). Selling here often sells near a low; bounces are common. Look at it, decide on purpose.',
+ 'Consider exit':'The trend has broken: closed below the trailing stop, or under both the 20- and 50-day averages. A prompt to check your thesis and your risk. It does not say the price will keep falling.',
+ 'Review':'You are 10% or more under your average cost. A prompt to look, whatever the chart says.',
+ 'At your buy price':'Price is at or under the buy target you set.',
+ 'At your sell price':'Price is at or over the sell target you set.',
+ 'Breakout':'New 20-day closing high on above-normal volume, in an uptrend. Breakouts also fail often; the Time Machine can check the odds.',
+ 'Pullback buy zone':'Uptrend, back at its 20-day average, RSI 40–60.',
+ 'Weak':'Under its 50-day average and falling, or under its stop line. The rules would avoid it for now.',
+ 'Stretched':'Extended above its 20-day average; the rules prefer waiting for a pullback.',
+ 'Watching':'No rule is firing.',
+ 'Strong uptrend, no entry trigger':'Trending up and healthy, but no buy rule fired today. A candidate to watch, not a signal to buy.'};
+function legendView(){const R=(BD&&BD.rules)||{trail_atr:2.5,stretched_atr:3,rsi_hot:75,breakout_relvol:1.3,oversold_rsi:35,loss_review_pct:-10};
+  const row=(t,d,c)=>`<tr><td style="white-space:normal;width:210px">${c?`<span class="sg ${c}">${esc(t)}</span>`:`<b>${esc(t)}</b>`}</td><td style="white-space:normal">${d}</td></tr>`;
+  const tbl=rows=>`<div class="scroll" style="max-height:none"><table><tbody>${rows.join('')}</tbody></table></div>`;
+  return`<div class="card" style="margin-bottom:14px"><h3>Read this first</h3><div style="font-size:14px">Every flag is a <b>mechanical rule on past prices</b>. It is not a forecast, not “the best price to buy or sell”, and not advice. A flag says <i>look at this</i>. Data is delayed and free, so use your broker's price to act.</div></div>
+  <h2 style="font-size:15px;margin:18px 0 8px">Flags on your holdings and watchlist</h2>
+  ${tbl([row('Hold',SIGMEAN['Hold'],'hold'),row('Add zone',SIGMEAN['Add zone'],'buy'),row('Consider trimming',SIGMEAN['Consider trimming'],'sell'),row('Review: weak, oversold',SIGMEAN['Review: weak, oversold'],'warn'),row('Consider exit',SIGMEAN['Consider exit'],'sell'),row('Review',SIGMEAN['Review'],'sell'),
+    row('Breakout',SIGMEAN['Breakout'],'buy'),row('Pullback buy zone',SIGMEAN['Pullback buy zone'],'buy'),row('Weak',SIGMEAN['Weak'],'sell'),row('Stretched',SIGMEAN['Stretched'],'watch'),row('Watching',SIGMEAN['Watching'],'hold'),row('At your buy price',SIGMEAN['At your buy price'],'buy'),row('At your sell price',SIGMEAN['At your sell price'],'sell'),row('Strong uptrend, no entry trigger',SIGMEAN['Strong uptrend, no entry trigger'],'watch')])}
+  <p class="note">Card edge colour: green = buy-side, red = sell-side, amber = look closely, grey = nothing firing.</p>
+  <h2 style="font-size:15px;margin:18px 0 8px">Numbers on the cards</h2>
+  ${tbl([row('Stop line',`A trailing stop: the highest close of the last 20 sessions minus ${R.trail_atr}× ATR. It rises as the stock rises and never drops. The dashed red line on each sparkline. Closing under it is the main “exit” trigger.`),
+    row('ATR',`Average True Range: how much the stock normally moves in a day. Used to size the stop so a volatile stock gets a wider one.`),
+    row('RSI',`Momentum from 0 to 100. Over ${R.rsi_hot} is hot (overbought). Under ${R.oversold_rsi} is oversold. 40–60 is neutral. Neither extreme predicts a turn on its own.`),
+    row('20-/50-day average',`Average close over the last 20 or 50 sessions. Above both = uptrend. Below both = downtrend.`),
+    row('Vol vs normal',`Today's volume against the 20-day average, adjusted for how much of the session has passed. 2× means twice the usual pace. Needs ≥ ${R.breakout_relvol}× for a breakout flag.`),
+    row('20d high',`Highest close of the previous 20 sessions. A close above it is a breakout.`),
+    row('From 1y high',`How far below its highest price in the last year. −40% means it has lost 40% from the peak.`),
+    row('Stretched (ATR)',`How many ATRs the price sits above its 20-day average. ${R.stretched_atr}+ is flagged as stretched.`),
+    row('P&amp;L, Avg cost',`Your profit or loss against the average cost you entered. Without an average cost there is no P&amp;L, and the “${R.loss_review_pct}% under cost” review cannot fire.`),
+    row('Targets (buy/sell)',`Prices you set yourself on a watchlist card. The card flags when price reaches them.`)])}
+  <h2 style="font-size:15px;margin:18px 0 8px">Market tab</h2>
+  ${tbl([row('Breadth',`How many of ~95 large caps are up versus down today. Broad strength or weakness is a better read on the day than the index alone.`),
+    row('Race chart',`Each line is one stock's % change from yesterday's close through today. Green ended up, red ended down. Labels mark the biggest winners and losers.`),
+    row('Heatmap',`One tile per stock, grouped by sector, greener = bigger gain, redder = bigger loss. Outlined tiles are yours.`)])}
+  <h2 style="font-size:15px;margin:18px 0 8px">Live prices</h2>
+  <div class="card"><div style="font-size:13px">The toggle on My Board refreshes prices (in the regular session from one batched request; before the open, after the close and overnight from one request per stock, so extended-hours trades show up), today's change, value and P&amp;L for holdings and watchlist from one batched Yahoo request per tick. On the Market tab the same toggle refreshes the whole heatmap and race chart, at most every 5 seconds (about 95 stocks per refresh). It is off by default and pauses when the tab is hidden. Flags and indicators still come from daily bars and refresh every 5 minutes, so a flag can lag a fast move. During pre-market (4:00 to 9:30 AM ET) and after-hours (4:00 to 8:00 PM ET) the card shows the extended-hours move under the price; value and P&amp;L use that latest price while “Today” stays the regular session. Yahoo has no overnight (8 PM to 4 AM) or weekend trading, so Robinhood's 24-hour session can differ. When nothing has traded for 15 minutes the toggle checks once a minute and says so. Extended-hours prices are thin and can swing on small volume. Yahoo's free feed is unofficial and its delay is not documented: compare with your broker before acting.</div></div>
+  <h2 style="font-size:15px;margin:18px 0 8px">Stock analysis (click any symbol)</h2>
+  <div class="card"><div style="font-size:13px"><b>What the evidence says</b>: a tally of readings (trend, momentum, vs the market, volume, distance from the high, news) with a plain-English summary. <b>Next steps</b>: the rules restated as “if price does X, then Y”, with your money at each level. <b>How far it can wander</b>: a simulation from the last year's daily moves with the average removed, so it measures volatility and has no view on direction. <b>Its own history</b>: how this stock behaved after days that looked like today, over 5 years. <b>News</b>: related headlines with a crude word-count tone. None of this forecasts the price.</div></div>
+  <h2 style="font-size:15px;margin:18px 0 8px">Time range</h2>
+  <div class="card"><div style="font-size:13px">The Range menu in the header (1D, 1W, 1M, 3M, 6M, 1Y, 5Y) sets every graph at once: the sparklines on My Board, the race chart, heatmap, sectors and breadth on Market, and the Chart tab. “% change” is measured from yesterday's close for 1D and from the first price in the range for the others. Flags and indicators always use daily data and do not change with the range. Data is saved locally in <code>trader/cache/</code> and refetched only when stale. The History tab shows your own saved snapshots, so it ignores the range.</div></div>
+  <h2 style="font-size:15px;margin:18px 0 8px">Suggested</h2>
+  <div class="card"><div style="font-size:13px">Scored on: uptrend (+2), breakout (+2), volume (up to +2), RSI 50–70 (+1), positive 20-day return (+0.5), minus 2 if stretched. Anything in a downtrend or under its stop is excluded. Pool: your scan hits plus a fixed list of large caps. “Suggested” means “scores well on these rules”, not “will go up”.</div></div>`}
+
+// ---------- live price tracking (toggle, off by default)
+let liveIdle=false,LIVEON=false,LIVEMS=2000,liveTimer=null,liveInfo='',liveFails=0;
+try{LIVEON=localStorage.getItem('liveOn')==='1';LIVEMS=+localStorage.getItem('liveMs')||2000}catch(e){}
+function liveBar(){return`<div style="margin:0 0 10px"><label class="live ${LIVEON?'on':''}"><input type="checkbox" id="liveT" ${LIVEON?'checked':''}><span class="ld"></span>Live prices</label> <span class="live"> every <select id="liveMs">${[1000,2000,5000,10000].map(v=>`<option value="${v}" ${v===LIVEMS?'selected':''}>${v/1000}s</option>`).join('')}</select></span> <span class="sub" id="liveInfo">${esc(liveInfo||(LIVEON?'starting…':'off'))}</span></div>`}
+function applyQuote(x,q){if(!q||x.error)return;const pr=q.price,pv=q.prev_close||x.prev_close;x.prev_close=pv;
+  const base=(q.session&&q.session!=='regular'&&q.reg_close)?q.reg_close:pr;      // "today" = the regular session
+  x.price=pr;x.session=q.session||'regular';x.ext_pct=q.ext_pct??null;x.reg_close=q.reg_close??null;x.last_t=q.t||null;
+  x.day_pct=+((base/pv-1)*100).toFixed(2);
+  if(x.shares!=null){x.value=+(pr*x.shares).toFixed(2);x.day_usd=+((base-pv)*x.shares).toFixed(2);if(x.avg_cost){x.pnl_usd=+((pr-x.avg_cost)*x.shares).toFixed(2);x.pnl_pct=+((pr/x.avg_cost-1)*100).toFixed(1)}}}
+const SESS={pre:'Pre-market',post:'After hours',closed:'Extended hours (market closed)',regular:'Regular session'};
+const lastTrade=t=>t?new Date(t*1000).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}):'';
+async function liveTick(){
+  liveTimer=null;if(!LIVEON)return;
+  if(!document.hidden&&tab==='market'&&MK){
+    if(RANGE!=='1D'){liveInfo='live updates apply to the 1D range; showing '+RLABEL[RANGE];const li=$('#liveInfo');if(li)li.textContent=liveInfo}
+    else try{const r=await fetch('/api/market?fresh=1&range='+RANGE);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);liveFails=0;MK=j;render();
+      liveInfo='updated '+new Date().toLocaleTimeString()+' · market view refreshes at most every 5 s'}
+    catch(e){liveFails++;liveInfo='retrying ('+String(e.message||e).slice(0,40)+')'}
+    const li=$('#liveInfo');if(li)li.textContent=liveInfo}
+  else if(!document.hidden&&tab==='board'&&BD){
+    try{const r=await fetch('/api/quotes');const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);liveFails=0;
+      BD.holdings.forEach(x=>applyQuote(x,j.quotes[x.symbol]));BD.watching.forEach(x=>applyQuote(x,j.quotes[x.symbol]));
+      const pfe=$('#pf');if(pfe&&!PFEDIT)pfe.innerHTML=pfHtml(BD.holdings);const hc=$('#hold-cards'),wc=$('#watch-cards');if(hc)hc.innerHTML=BD.holdings.map(x=>card(x,'hold')).join('');if(wc)wc.innerHTML=BD.watching.map(x=>card(x,'watch')).join('');
+      const qs=Object.values(j.quotes),newest=qs.length?Math.max(...qs.map(q=>q.t||0)):0,idle=j.session==='closed'&&newest&&(Date.now()/1000-newest)>900;
+      liveIdle=idle;liveInfo=(j.session==='regular'?'live · ':SESS[j.session]+' · ')+(newest?'last trade '+lastTrade(newest)+' · ':'')+'checked '+new Date().toLocaleTimeString()+(idle?' · nothing trading, checking once a minute':'')+' · flags refresh every 5 min'}
+    catch(e){liveFails++;liveInfo='retrying ('+String(e.message||e).slice(0,40)+')'}
+    const li=$('#liveInfo');if(li)li.textContent=liveInfo}
+  else if(document.hidden){liveInfo='paused (tab hidden)'}
+  liveTimer=setTimeout(liveTick,liveIdle?60000:Math.min(60000,Math.max(LIVEMS,tab==='market'?5000:0)*(1+liveFails*2)))}   // backs off if Yahoo errors
+function liveSet(on){LIVEON=on;try{localStorage.setItem('liveOn',on?'1':'0')}catch(e){}
+  if(liveTimer){clearTimeout(liveTimer);liveTimer=null}if(on){liveFails=0;liveTick()}else liveInfo='off';render()}
+document.addEventListener('change',e=>{if(e.target.id==='liveT')liveSet(e.target.checked);
+  if(e.target.id==='liveMs'){LIVEMS=+e.target.value;try{localStorage.setItem('liveMs',LIVEMS)}catch(x){}if(LIVEON){clearTimeout(liveTimer);liveTick()}}});
+
+// ---------- stock decision panel (Chart tab)
+let DEC=null,decErr=null;
+const usd=v=>v==null?'—':(v<0?'-':'+')+'$'+Math.abs(v).toFixed(2);
+const tAgo=t=>{if(!t)return'';const s=Date.now()/1000-t;return s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+function decTop(){
+  if(decErr)return`<div class="card" style="margin-bottom:14px"><div class="empty">Analysis unavailable: ${esc(decErr)}</div></div>`;
+  if(!DEC)return'<div class="card" style="margin-bottom:14px"><div class="empty">Analysing…</div></div>';
+  const d=DEC,hd=d.headline,p=d.position,tot=hd.bullish+hd.bearish+hd.neutral||1;
+  let h=`<div class="card" style="margin-bottom:14px"><h3>What the evidence says</h3><div style="font-size:15px;margin:4px 0 10px">${esc(hd.summary)}</div>
+   <div class="bar"><div style="width:${hd.bullish/tot*100}%;background:var(--up)">${hd.bullish} bullish</div><div style="width:${hd.neutral/tot*100}%;background:var(--mute)">${hd.neutral} neutral</div><div style="width:${hd.bearish/tot*100}%;background:var(--dn)">${hd.bearish} bearish</div></div>
+   <div class="note">A tally of ${tot} readings, not a probability and not a prediction. Details below.</div>`;
+  if(p)h+=`<div class="kv" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div><span>Your shares</span>${p.shares}</div><div><span>Average cost</span>${p.avg_cost!=null?'$'+p.avg_cost:'not set'}</div><div><span>Value</span>$${p.value.toLocaleString()}</div><div><span>P&amp;L now</span>${p.pnl_usd!=null?`<span class="${p.pnl_usd>=0?'up':'dn'}">${usd(p.pnl_usd)} (${p.pnl_pct}%)</span>`:'—'}</div><div><span>If it hits the stop line</span>${p.stop_loss_usd!=null?`<span class="dn">${usd(p.stop_loss_usd)}</span>`:'—'}</div></div>`;
+  h+='</div>';
+  h+=`<div class="card" style="margin-bottom:14px"><h3>Next steps: if this, then that</h3><div class="scroll" style="max-height:none;border:0"><table><thead><tr><th>If</th><th>Then</th><th>In money</th></tr></thead><tbody>${d.plan.map(r=>`<tr><td style="white-space:normal">${esc(r.if)}</td><td style="white-space:normal">${esc(r.then)}</td><td style="white-space:normal">${esc(r.money||'')}</td></tr>`).join('')}</tbody></table></div><div class="note">These restate the dashboard's rules with real prices. They are decision points to check against your own plan, not instructions.</div></div>`;
+  return h}
+function decBottom(){
+  if(!DEC)return'';const d=DEC,sm=d.simulation,an=d.history,nw=d.news;
+  let h=`<div class="grid" style="margin-top:14px"><div class="card"><h3>Price levels</h3><table><thead><tr><th>Level</th><th class="n">Price</th><th class="n">From today</th>${d.scenarios.some(x=>x.pnl!=null)?'<th class="n">Your P&amp;L there</th>':''}</tr></thead><tbody>${d.scenarios.map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${x.price}</td><td class="n">${pc(x.move,1)}</td>${x.pnl!=null?`<td class="n ${x.pnl>=0?'up':'dn'}">${usd(x.pnl)}</td>`:''}</tr>`).join('')}</tbody></table></div>
+   <div class="card"><h3>How far it can wander (not a forecast)</h3><table><thead><tr><th>In</th><th class="n">Likely range*</th><th class="n">Touches stop ${sm.stop}</th><th class="n">Touches ${sm.target}</th></tr></thead><tbody>${sm.rows.map(r=>`<tr><td>${r.days} days</td><td class="n">${r.p05} – ${r.p95}</td><td class="n">${r.touch_stop}%</td><td class="n">${r.touch_target}%</td></tr>`).join('')}</tbody></table><div class="note">*90% of simulated paths ended in this range. ${esc(sm.note)} Roughly half of paths end above today's price by construction: the simulation has no opinion on direction.</div></div></div>`;
+  if(an)h+=`<div class="card" style="margin-top:14px"><h3>What its own history says</h3><div style="font-size:13px;margin-bottom:6px">Today it is <b>${esc(an.state)}</b>. In its last 5 years, days like this were followed by:</div><table><thead><tr><th>After</th><th class="n">Similar days</th><th class="n">Rose</th><th class="n">Median move</th><th class="n">Typical spread (10th–90th)</th></tr></thead><tbody>${an.horizons.map(x=>`<tr><td>${x.days} sessions</td><td class="n">${x.n}</td><td class="n">${x.up_pct}%</td><td class="n">${pc(x.median,1)}</td><td class="n">${x.p10}% to ${x.p90}%</td></tr>`).join('')}</tbody></table><div class="note">Overlapping days from one stock's past, so the sample is smaller than it looks. A guide to how this stock behaved, not a promise.</div></div>`;
+  h+=`<div class="card" style="margin-top:14px"><h3>How the flag was reached: the evidence</h3>${d.evidence.map(e=>`<div class="ev"><i class="${e.lean}"></i><b>${esc(e.name)}</b><span>${esc(e.detail)}</span></div>`).join('')}</div>`;
+  const nn=nw.related;h+=`<div class="card" style="margin-top:14px"><h3>Related news · tone ${nw.net>0?'+':''}${nw.net} over 7 days</h3>${nn.length?nn.map(n=>`<div class="nw"><span class="tn ${n.tone}" title="${n.tone}"></span>${n.link?`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`:esc(n.title)}<div class="m">${tAgo(n.t)}${n.tags.length?' · '+n.tags.join(', '):''}</div></div>`).join(''):'<div class="sub">No headlines clearly about this company.</div>'}
+   ${nw.other.length?`<details><summary>${nw.other.length} loosely related headlines</summary>${nw.other.map(n=>`<div class="nw"><span class="tn"></span>${n.link?`<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`:esc(n.title)}<div class="m">${tAgo(n.t)}</div></div>`).join('')}</details>`:''}
+   <div class="note">Green dot = more positive words than negative in the headline, red = the reverse. It is a crude word count and misses sarcasm and context: read the headlines. Check the company's earnings date with your broker.</div></div>`;
+  return h}
+
+const VIEWS={legend:legendView,board:boardView,market:marketView,holdings:holdingsView,chart:chartView,history:historyView,overview,scanner,watch,trade,prices,jobs:jobsView,raw};
+let logJob=null;
+function render(){
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" data-tab="${k}">${l}</button>`).join('');
+  const keep=document.activeElement&&document.activeElement.id==='q';const symFocus=document.activeElement&&document.activeElement.id==='sym';
+  $('#view').innerHTML=VIEWS[tab]();
+  const q=$('#q');if(q){q.oninput=e=>{filter=e.target.value.toLowerCase();render();const n=$('#q');n.focus();n.setSelectionRange(99,99)};if(keep){q.focus();q.setSelectionRange(99,99)}}
+  const wa=$('#wadd');if(wa)wa.onkeydown=e=>{if(e.key==='Enter')$('#wgo').click()};
+  const sy=$('#sym');if(sy){sy.onkeydown=e=>{if(e.key==='Enter'){const v=sy.value.trim();if(v)loadBars(v)}};if(symFocus){sy.focus();sy.setSelectionRange(99,99)}}
+  if(logJob&&$('#log'))showLog(logJob,true);
+}
+async function showLog(id,quiet){logJob=id;const t=await (await fetch('/api/log?job='+id)).text();const p=$('#log');if(p){p.style.display='block';p.textContent=t||'(empty)'}}
+document.addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-edit]');if(ed){e.preventDefault();const t=ed.dataset.edit,p=((file('portfolio.json')||{}).positions||[]).find(x=>x.ticker===t)||{};
+    const sh=prompt(t+': shares you hold (0 removes it)',p.shares??'');if(sh===null)return;const ac=prompt(t+': your average cost per share (blank to clear)',p.avg_cost??'');if(ac===null)return;
+    if(+sh===0){if(!confirm('Remove '+t+' from your holdings?'))return;await post('/api/position',{ticker:t,remove:true})}else await post('/api/position',{ticker:t,shares:sh,avg_cost:ac});await load();BD=null;render();return}
+  const tg=e.target.closest('[data-targets]');if(tg){const t=tg.dataset.targets,w=BD.watching.find(x=>x.symbol===t)||{};const b=prompt(t+': buy at or below (blank to clear)',w.target_buy??'');if(b===null)return;const se=prompt(t+': sell at or above (blank to clear)',w.target_sell??'');if(se===null)return;await post('/api/watch',{ticker:t,target_buy:b,target_sell:se});BD=null;render();return}
+  const wr=e.target.closest('[data-wrm]');if(wr){await post('/api/watch',{ticker:wr.dataset.wrm,remove:true});BD=null;render();return}
+  const wa=e.target.closest('[data-wadd]');if(wa){await post('/api/watch',{ticker:wa.dataset.wadd});BD=null;render();return}
+  if(e.target.id==='wgo'){const v=($('#wadd').value||'').trim();if(v&&await post('/api/watch',{ticker:v})){BD=null;render()}return}
+  const sy=e.target.closest('[data-sym]');if(sy){e.preventDefault();loadBars(sy.dataset.sym);return}
+  const hs=e.target.closest('[data-hs]');if(hs){histSym=hs.dataset.hs;render();return}
+  if(e.target.id==='go'){const v=($('#sym').value||'').trim();if(v)loadBars(v);return}
+  const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;if(tab==='history')HS=null;if(tab==='holdings')HO=null;if(tab==='board')BD=null;if(tab==='market')MK=null;if(LIVEON&&!liveTimer&&(tab==='board'||tab==='market'))setTimeout(liveTick,1500);sortKey=null;filter='';render();return}
+  const s=e.target.closest('[data-sort]');if(s){const k=s.dataset.sort;sortDir=sortKey===k?-sortDir:1;sortKey=k;render();return}
+  const r=e.target.closest('[data-run]');if(r){r.disabled=true;await fetch('/api/run',{method:'POST',headers:{'X-Dash':'1','Content-Type':'application/json'},body:JSON.stringify({job:r.dataset.run})});await load();return}
+  const l=e.target.closest('[data-log]');if(l){showLog(l.dataset.log)}
+});
+async function load(){
+  try{[D,J]=await Promise.all([fetch('/api/data').then(r=>r.json()),fetch('/api/jobs').then(r=>r.json())]);$('#upd').textContent='updated '+new Date().toLocaleTimeString()}
+  catch(e){$('#upd').textContent='server unreachable'}
+  render()}
+$('#reload').onclick=load;
+setInterval(()=>{if((tab==='board'||tab==='holdings')&&BD&&!PFEDIT&&!document.activeElement.matches('input'))loadBoard();if(tab==='market'&&MK)loadMarket();if($('#auto').checked||J.some(j=>j.status&&j.status.state==='running'))load()},10000);
+load();
+if(LIVEON)setTimeout(liveTick,1500);
+</script>
+</body>
+</html>
